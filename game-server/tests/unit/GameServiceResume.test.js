@@ -53,6 +53,25 @@ test('연습 모드는 STOCK_A 하나, 루머 카드 0장', () => {
   });
 });
 
+test('연습 모드 재접속에도 업종(sector)을 보내지 않는다', () => {
+  const { games, room, tick, to } = setup({ mode: 'practice' });
+  tick(0, { STOCK_A: 10_000 });
+  // 시세 엔진이 업종까지 담아 보낸 원본이 저장돼 있어도
+  games.get(room.roomId).fundamentals = { STOCK_A: { sector: '반도체', eps: 610, bps: 6890, sectorPer: 11 } };
+  games.resume({ roomId: room.roomId, playerId: 'p1', socketId: 'new' });
+  const { stockInfo } = to('new', 'game:resume')[0].data;
+  expect(stockInfo).toEqual({ STOCK_A: { eps: 610, bps: 6890, sectorPer: 11 } });
+  expect(stockInfo.STOCK_A).not.toHaveProperty('sector');
+});
+
+test('대결 모드 재접속은 업종을 그대로 보낸다', () => {
+  const { games, room, tick, to } = setup();
+  tick(0, { GANA: 46_000 });
+  games.get(room.roomId).fundamentals = { GANA: { sector: '반도체', eps: 4120, bps: 30000, sectorPer: 13 } };
+  games.resume({ roomId: room.roomId, playerId: 'p1', socketId: 'new' });
+  expect(to('new', 'game:resume')[0].data.stockInfo.GANA.sector).toBe('반도체');
+});
+
 test('끝난 게임에 돌아오면 game:end를 다시 보낸다', () => {
   const { games, room, tick, to } = setup({ durationSec: 2 });
   tick(0, { GANA: 46_000 });

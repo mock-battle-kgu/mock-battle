@@ -4,6 +4,7 @@ const { BATTLE_STOCKS, PRACTICE_STOCKS } = require('./stocks');
 const { CandleBuilder } = require('./CandleBuilder');
 const { Portfolio } = require('./Portfolio');
 const { GameError } = require('./errors');
+const { visibleStockInfo } = require('./stockInfo');
 const { rankPlayers } = require('./Ranking');
 
 class GameService {
@@ -53,7 +54,7 @@ class GameService {
       prices: game.prices,
       candles: game.candles, // 지금까지 닫힌 캔들 전부 (candle:close 형식의 배열)
       portfolio: portfolio ? portfolio.snapshot(game.prices) : null,
-      stockInfo: game.fundamentals ?? null, // N단계(호가창) 이후 값이 생김
+      stockInfo: visibleStockInfo(game.mode, game.fundamentals), // stock:info와 같은 필터 (연습 모드는 업종 제외)
       books: Object.fromEntries(Object.entries(game.books ?? {}).map(([code, book]) => [code, book.snapshot()])),
     });
     return true;
