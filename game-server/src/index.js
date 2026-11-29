@@ -41,6 +41,7 @@ async function main() {
     broadcastRoom: (room) => broadcastRoom(io, room),
     results,
   });
+  market.onTick((tick) => games.handleVolumes(tick)); // 거래량을 먼저 넣고 아래 handleTick에서 캔들로 묶는다
 
   market.onTick((tick) => {
     games.handleTick(tick);
