@@ -12,17 +12,20 @@ class ResultClient {
   }
 
   // 성공하면 gameId, 끝내 실패하면 null
+  // 재시도해도 같은 본문(같은 gameKey)을 보낸다. API 서버는 gameKey가 같으면 한 번만 저장하고
+  // 처음 저장된 gameId를 200으로 돌려준다 (저장은 됐는데 응답만 못 받은 경우 대비).
   async save(result) {
+    const body = JSON.stringify(result);
     for (let attempt = 1; attempt <= this.retries; attempt += 1) {
       try {
         const res = await this.fetchFn(this.url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(result),
+          body,
         });
         if (res.ok) {
-          const { gameId } = await res.json();
-          this.logger?.info({ roomId: result.roomId, gameId, attempt }, 'game result saved');
+          const { gameId, duplicate } = await res.json();
+          this.logger?.info({ roomId: result.roomId, gameKey: result.gameKey, gameId, attempt, duplicate: Boolean(duplicate) }, 'game result saved');
           return gameId;
         }
         // 400대는 요청이 잘못된 것이라 다시 보내도 같으므로 바로 포기

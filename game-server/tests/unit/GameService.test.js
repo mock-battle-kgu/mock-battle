@@ -319,6 +319,8 @@ describe('연습 모드 정체 공개', () => {
 });
 
 describe('결과 저장', () => {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
   test('게임이 끝나면 최종 순위를 API 서버 형식으로 한 번 저장한다', () => {
     const results = { save: jest.fn().mockResolvedValue(42) };
     const { games, room } = setup({ results });
@@ -330,6 +332,7 @@ describe('결과 저장', () => {
 
     expect(results.save).toHaveBeenCalledTimes(1);
     expect(results.save).toHaveBeenCalledWith({
+      gameKey: expect.stringMatching(UUID),
       roomId: room.roomId,
       mode: 'battle',
       playedAt: '2026-11-23T05:00:00.000Z',
@@ -339,6 +342,24 @@ describe('결과 저장', () => {
         { nickname: '방장', rank: 2, returnPct: 0, totalAsset: 10_000_000, rumorsUsed: 0 },
       ],
     });
+  });
+
+  test('같은 방 번호로 다시 해도 판마다 다른 gameKey로 저장한다', () => {
+    const results = { save: jest.fn().mockResolvedValue(1) };
+    const { games, room } = setup({ results });
+    games.startGame(room);
+    games.handleTick({ roomId: room.roomId, t: 10, prices: { GANA: 1 } });
+    games.games.delete(room.roomId); // 종료 후 정리됐다고 보고 같은 roomId로 한 판 더
+    room.status = 'playing';
+    games.startGame(room);
+    games.handleTick({ roomId: room.roomId, t: 10, prices: { GANA: 1 } });
+
+    expect(results.save).toHaveBeenCalledTimes(2);
+    const [first, second] = results.save.mock.calls.map(([r]) => r);
+    expect(first.roomId).toBe(second.roomId);
+    expect(first.gameKey).toMatch(UUID);
+    expect(second.gameKey).toMatch(UUID);
+    expect(first.gameKey).not.toBe(second.gameKey);
   });
 
   test('저장이 실패해도 게임 종료는 정상으로 끝난다', () => {

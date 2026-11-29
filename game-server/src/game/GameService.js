@@ -1,5 +1,6 @@
 // 한 판의 진행: 시작 신호 → 시세 전달 → 시간 종료 → 정리 (docs/game-design.md 6-2)
 // 시계는 시세 엔진의 t를 따르고, 시세가 끊겨도 끝나도록 백업 타이머를 둔다.
+const { randomUUID } = require('node:crypto');
 const { BATTLE_STOCKS, PRACTICE_STOCKS } = require('./stocks');
 const { CandleBuilder } = require('./CandleBuilder');
 const { Portfolio } = require('./Portfolio');
@@ -41,6 +42,7 @@ class GameService {
       roomId: room.roomId,
       mode: room.mode,
       startedAt: this.now(), // 결과 저장의 playedAt
+      gameKey: randomUUID(), // 게임 한 판의 고유 ID: 결과 중복 저장 방지 (roomId는 재사용되는 PIN)
       t: 0,
       prices: {},
       ended: false,
@@ -189,6 +191,7 @@ class GameService {
     if (!this.results) return;
     this.results
       .save({
+        gameKey: game.gameKey,
         roomId: game.roomId,
         mode: game.mode,
         playedAt: game.startedAt.toISOString(),

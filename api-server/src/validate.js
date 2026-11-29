@@ -7,6 +7,15 @@ function validateResult(body) {
     };
   }
 
+  // 게임 한 판의 고유 ID (UUID): 같은 결과의 중복 저장을 막는 기준
+  if (typeof body.gameKey !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.gameKey)) {
+    return {
+      code: 'INVALID_FIELD',
+      message: 'gameKey must be a UUID'
+    };
+  }
+
   // 방 번호: 숫자 6자리 문자열
   if (typeof body.roomId !== 'string' ||
       !/^[0-9]{6}$/.test(body.roomId)) {
