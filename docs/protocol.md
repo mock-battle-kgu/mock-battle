@@ -336,6 +336,7 @@ exchange 이름: `market` (topic 타입, **durable: true**). 게임 서버와 �
 ```json
 // 요청
 {
+  "gameKey": "3f2b8c1e-9d4a-4e7b-8a61-2c5d0f9e7a13",
   "roomId": "482913",
   "mode": "battle",
   "playedAt": "2026-11-20T14:05:00+09:00",
@@ -344,9 +345,14 @@ exchange 이름: `market` (topic 타입, **durable: true**). 게임 서버와 �
     { "nickname": "단타의신", "rank": 1, "returnPct": 31.8, "totalAsset": 13180000, "rumorsUsed": 2 }
   ]
 }
-// 응답 201
+// 응답 201 (처음 저장)
 { "gameId": 42 }
+// 응답 200 (같은 gameKey가 이미 저장됨: 다시 저장하지 않음)
+{ "gameId": 42, "duplicate": true }
 ```
+- `gameKey`: 게임 한 판의 고유 ID(UUID). 게임 서버가 게임 시작 때 만들고, 재시도할 때도 같은 값을 보냅니다.
+- `roomId`는 진행 중인 방끼리만 겹치지 않는 6자리 PIN이라 재사용됩니다. 그래서 중복 판단은 `roomId`가 아니라 `gameKey`로 합니다 (`games.game_key` UNIQUE).
+- 저장은 됐는데 응답이 끊겨 게임 서버가 다시 보내도 결과는 한 번만 저장됩니다.
 
 #### `GET /api/hall-of-fame?limit=10` 명예의 전당
 ```json

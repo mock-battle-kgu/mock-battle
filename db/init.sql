@@ -2,11 +2,13 @@ SET NAMES utf8mb4;
 
 CREATE TABLE games (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    room_id CHAR(6) NOT NULL,
+    game_key CHAR(36) NOT NULL,  -- 게임 한 판의 고유 ID (게임 서버가 UUID로 만듦)
+    room_id CHAR(6) NOT NULL,    -- 6자리 PIN은 재사용되므로 UNIQUE를 걸지 않는다
     mode ENUM('battle', 'practice') NOT NULL,
     played_at DATETIME NOT NULL,
     duration_sec INT NOT NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_games_game_key (game_key)  -- 같은 결과를 다시 보내도 한 번만 저장
 );
 
 CREATE TABLE game_players (
