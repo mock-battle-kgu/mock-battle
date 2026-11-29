@@ -13,6 +13,10 @@ module.exports = {
   // 게임 규칙 (docs/game-design.md 4장 초안)
   startCash: 10_000_000,
   rumorCards: 2,
+  // 같은 종목에 루머를 다시 쓰려면 기다려야 하는 시간(초, 도배 방지)
+  rumorCooldownSec: 10,
+  // 루머 문장 파일 (Docker: 볼륨으로 연결해 이미지를 다시 빌드하지 않고 문장 수정)
+  rumorTemplatesPath: process.env.RUMOR_TEMPLATES || path.resolve(__dirname, '../data/rumor-templates.json'),
   // 틱 몇 개로 캔들 하나를 만들지 (1초 틱 × 5 = 5초 캔들)
   candleTicks: 5,
   // 호가창 (v0.3): 매수·매도 5단계, 1호가 잔량 300만 원어치, 한 단계마다 1.5배

@@ -20,6 +20,22 @@ function registerGameHandlers({ io, games, logger }) {
         });
       }, logger);
     });
+
+    // 루머 카드 사용 (대결 모드만, protocol.md rumor:use)
+    socket.on('rumor:use', (payload = {}, ack) => {
+      respond(ack, () => {
+        const room = games.rooms.findBySocket(socket.id);
+        if (!room || room.roomId !== socket.data.roomId) {
+          throw new GameError('GAME_NOT_PLAYING', 'player is not in this game');
+        }
+        return games.useRumor({
+          roomId: socket.data.roomId,
+          playerId: socket.data.playerId,
+          stock: payload.stock,
+          direction: payload.direction,
+        });
+      }, logger);
+    });
   });
 }
 
