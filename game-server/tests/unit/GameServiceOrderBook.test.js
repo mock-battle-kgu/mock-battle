@@ -120,6 +120,26 @@ test('stock:info: t=0 종목 지표를 저장하고 방 전체에 보낸다', ()
   expect(games.get(room.roomId).fundamentals).toEqual(fundamentals);
 });
 
+test('stock:info: 연습 모드는 업종(sector)을 빼고 EPS·BPS·업종 평균 PER만 보낸다', () => {
+  const { games, room, events } = setup({ mode: 'practice' });
+  const fundamentals = { STOCK_A: { sector: '반도체', name: '가나전자', eps: 610, bps: 6890, sectorPer: 11 } };
+  games.handleStockInfo({ roomId: room.roomId, t: 0, fundamentals });
+
+  const sent = events('stock:info')[0].data.stocks;
+  expect(sent).toEqual({ STOCK_A: { eps: 610, bps: 6890, sectorPer: 11 } });
+  expect(sent.STOCK_A).not.toHaveProperty('sector');
+  // 재접속 때 다시 보내는 값에도 업종이 없어야 한다
+  expect(games.get(room.roomId).fundamentals.STOCK_A).not.toHaveProperty('sector');
+  // 원본은 건드리지 않는다
+  expect(fundamentals.STOCK_A.sector).toBe('반도체');
+});
+
+test('stock:info: 대결 모드는 업종을 그대로 보낸다', () => {
+  const { games, room, events } = setup();
+  games.handleStockInfo({ roomId: room.roomId, t: 0, fundamentals: { GANA: { sector: '반도체', eps: 4120, bps: 30000, sectorPer: 13 } } });
+  expect(events('stock:info')[0].data.stocks.GANA.sector).toBe('반도체');
+});
+
 test('stock:info: 지표가 없거나 모르는 방이면 보내지 않는다', () => {
   const { games, room, events } = setup();
   games.handleStockInfo({ roomId: room.roomId, t: 0 });

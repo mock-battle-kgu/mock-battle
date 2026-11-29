@@ -4,6 +4,16 @@ const { BATTLE_STOCKS, PRACTICE_STOCKS } = require('./stocks');
 const { CandleBuilder } = require('./CandleBuilder');
 const { Portfolio } = require('./Portfolio');
 const { GameError } = require('./errors');
+
+// 연습 모드 stock:info에 보낼 수 있는 지표만 남긴다 (protocol.md stock:info)
+const PRACTICE_INFO_KEYS = ['eps', 'bps', 'sectorPer'];
+const practiceFundamentals = (fundamentals) =>
+  Object.fromEntries(
+    Object.entries(fundamentals).map(([code, info]) => [
+      code,
+      Object.fromEntries(PRACTICE_INFO_KEYS.filter((key) => info?.[key] !== undefined).map((key) => [key, info[key]])),
+    ]),
+  );
 const { rankPlayers } = require('./Ranking');
 
 class GameService {
@@ -169,8 +179,10 @@ class GameService {
   handleStockInfo({ roomId, fundamentals }) {
     const game = this.games.get(roomId);
     if (!game || game.ended || !fundamentals) return;
-    game.fundamentals = fundamentals;
-    this.io.to(roomId).emit('stock:info', { stocks: fundamentals });
+    // 연습 모드는 종목을 숨기므로 업종(sector) 등 지표 외 정보는 빼고 보낸다 (공개는 game:end의 reveal)
+    // 재접속(game:resume)도 이 값을 다시 보내므로 걸러낸 값을 저장한다
+    game.fundamentals = game.mode === 'practice' ? practiceFundamentals(fundamentals) : fundamentals;
+    this.io.to(roomId).emit('stock:info', { stocks: game.fundamentals });
   }
 
   emitCandle(game, closed) {
