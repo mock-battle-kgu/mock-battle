@@ -10,7 +10,7 @@ router.get('/', async (req, res) => {
     return res.status(200).json({
       status: 'ok'
     });
-  } catch (error) {
+  } catch {
     return res.status(503).json({
       status: 'db_down'
     });
