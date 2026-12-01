@@ -112,6 +112,11 @@
   background: #e9edf5;
 }
 
+.hall-of-fame-button {
+  color: #92400e;
+  background: #fef3c7;
+}
+
 @media (max-width: 480px) {
   .home-container {
     padding: 28px 20px;
