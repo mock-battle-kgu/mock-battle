@@ -16,8 +16,7 @@ const formatAsset = (value) => {
   return `${Number(value).toLocaleString('ko-KR')}원`
 }
 
-<<<<<<< HEAD
-function Result({ result, playerId, mode, onHome }) {
+function Result({ result, playerId, mode, news = [], onHome }) {
   const navigate = useNavigate()
 
   // 홈으로 갈 때 재접속 정보도 지운다
@@ -25,17 +24,9 @@ function Result({ result, playerId, mode, onHome }) {
     onHome?.()
     navigate('/')
   }
-
-  const myRank = result?.ranks?.find(
-    (rank) => rank.playerId === playerId,
-  )
-=======
-function Result({ result, playerId, mode, news = [] }) {
-  const navigate = useNavigate()
   const ranks = result?.ranks ?? []
   const rumors = result?.rumors ?? []
   const reveal = result?.reveal
->>>>>>> origin/develop
 
   const isPractice =
     mode === 'practice' || Boolean(reveal)
@@ -295,18 +286,14 @@ function Result({ result, playerId, mode, news = [] }) {
             <button
               type="button"
               className="result-home-button result-secondary-button"
-              onClick={() => navigate('/')}
+              onClick={goHome}
             >
               다시 하기
             </button>
             <button
               type="button"
               className="result-home-button"
-<<<<<<< HEAD
-              onClick={goHome}
-=======
               onClick={() => navigate('/hall-of-fame')}
->>>>>>> origin/develop
             >
               명예의 전당
             </button>

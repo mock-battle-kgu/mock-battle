@@ -19,6 +19,7 @@ const INITIAL_STATE = {
   stockInfo: null, // 종목 지표 (stock:info)
   orderBooks: {}, // 종목별 호가창 (orderbook:update)
   myTrades: [], // 내 체결 내역 (최근 것부터)
+  rumorCardsLeft: null, // 루머 카드 남은 장 수 (null이면 game.rumorCards)
   result: null,
 }
 
@@ -36,6 +37,7 @@ const resetGameData = {
   stockInfo: null,
   orderBooks: {},
   myTrades: [],
+  rumorCardsLeft: null,
   result: null,
 }
 
@@ -118,6 +120,8 @@ export const useGame = () => {
           portfolio: data.portfolio,
           stockInfo: data.stockInfo,
           orderBooks: data.books || {},
+          news: data.news || [], // v1.0: 지금까지 나온 뉴스
+          rumorCardsLeft: data.rumorCards ?? null, // v1.0: 재접속 시 rumorCards는 남은 장 수
         }))
         setRejoinStatus('idle')
       },
@@ -363,7 +367,30 @@ export const useGame = () => {
     return response
   }
 
-<<<<<<< HEAD
+  // 대기실에서 방장이 게임 시작 (#50 대기실)
+  const startRoom = ({ roomId }) =>
+    emitWithAck('room:start', {
+      roomId,
+    })
+
+  // 루머 카드 사용 (#52): 성공하면 남은 장 수를 갱신
+  const sendRumor = async ({ stock, direction }) => {
+    const response = await emitWithAck('rumor:use', {
+      roomId: gameState.room?.roomId,
+      stock,
+      direction,
+    })
+    if (response?.ok) {
+      setGameState((prev) => ({
+        ...prev,
+        rumorCardsLeft:
+          response.rumorCardsLeft ??
+          Math.max(0, (prev.rumorCardsLeft ?? prev.game?.rumorCards ?? 0) - 1),
+      }))
+    }
+    return response
+  }
+
   // 주문: 체결되면 내 체결 내역에 남긴다 (응답의 price는 평균 체결가)
   const placeOrder = async ({ stock, side, qty }) => {
     const response = await emitWithAck('order:place', {
@@ -393,24 +420,15 @@ export const useGame = () => {
     setGameState((prev) => ({ ...prev, ...resetGameData, room: null, playerId: null }))
   }
 
-=======
-  const startRoom = ({ roomId }) =>
-    emitWithAck('room:start', {
-      roomId,
-    })
-
->>>>>>> origin/develop
   return {
     connectionStatus,
     rejoinStatus,
     gameState,
     createRoom,
     joinRoom,
-<<<<<<< HEAD
-    placeOrder,
-    leaveGame,
-=======
     startRoom,
->>>>>>> origin/develop
+    placeOrder,
+    sendRumor,
+    leaveGame,
   }
 }

@@ -172,7 +172,27 @@ export const startMockServer = (emit, { mode = 'battle' } = {}) => {
   }, 1000)
 
   // 화면의 요청(order:place)을 게임 서버처럼 처리: 호가를 차례로 먹으며 체결
+  let rumorCardsLeft = isBattle ? 2 : 0
+  const RUMOR_TEXT = {
+    up: (name) => `${name}, 글로벌 기업과 대규모 공급 계약 협상 막바지`,
+    down: (name) => `${name}, 분기 실적 시장 예상치 크게 밑돌 전망`,
+  }
+  const lastRumorAt = {} // 같은 종목 10초 도배 방지 (v1.0)
+
   const request = (event, payload = {}) => {
+    if (event === 'rumor:use') {
+      if (!isBattle) return { ok: false, code: 'GAME_NOT_PLAYING', message: 'battle only' }
+      if (rumorCardsLeft <= 0) return { ok: false, code: 'NO_RUMOR_CARD', message: 'no rumor card' }
+      const info = STOCKS[payload.stock]
+      if (!info) return { ok: false, code: 'INVALID_STOCK', message: 'unknown stock' }
+      if (lastRumorAt[payload.stock] !== undefined && t - lastRumorAt[payload.stock] < 10) {
+        return { ok: false, code: 'RUMOR_COOLDOWN', message: 'wait for another rumor on this stock' }
+      }
+      lastRumorAt[payload.stock] = t
+      rumorCardsLeft -= 1
+      emit('news:push', { newsId: `r${t}`, t, stock: payload.stock, headline: RUMOR_TEXT[payload.direction === 'down' ? 'down' : 'up'](info.name) })
+      return { ok: true, rumorCardsLeft }
+    }
     if (event !== 'order:place') return { ok: false, code: 'INTERNAL_ERROR', message: 'mock: unsupported request' }
     const { stock, side, qty } = payload
     if (!Number.isInteger(qty) || qty < 1) return { ok: false, code: 'INVALID_QTY', message: 'invalid qty' }

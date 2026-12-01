@@ -24,28 +24,14 @@ function AppContent() {
     gameState,
     createRoom,
     joinRoom,
-<<<<<<< HEAD
-    placeOrder,
-    leaveGame,
-=======
     startRoom,
->>>>>>> origin/develop
+    placeOrder,
+    sendRumor,
+    leaveGame,
   } = useGame()
 
   const location = useLocation()
   const navigate = useNavigate()
-
-useEffect(() => {
-  if (gameState.game && location.pathname === '/waiting') {
-    navigate('/game', { replace: true })
-  }
-}, [gameState.game, location.pathname, navigate])
-
-useEffect(() => {
-  if (gameState.result && location.pathname === '/game') {
-    navigate('/result', { replace: true })
-  }
-}, [gameState.result, location.pathname, navigate])
 
   // 게임이 시작되거나(대기실) 새로고침 뒤 다시 붙으면 게임 화면으로
   const hasGame = Boolean(gameState.game)
@@ -54,6 +40,12 @@ useEffect(() => {
       navigate('/game', { replace: true })
     }
   }, [hasGame, gameState.result, location.pathname, navigate])
+
+  useEffect(() => {
+    if (gameState.result && location.pathname === '/game') {
+      navigate('/result', { replace: true })
+    }
+  }, [gameState.result, location.pathname, navigate])
 
   const statusText = {
     mock: 'Mock 서버 연결',
@@ -102,6 +94,7 @@ useEffect(() => {
               connectionStatus={connectionStatus}
               rejoinStatus={rejoinStatus}
               placeOrder={placeOrder}
+              sendRumor={sendRumor}
               leaveGame={leaveGame}
             />
           }
@@ -117,11 +110,8 @@ useEffect(() => {
                 gameState.game?.mode ||
                 gameState.room?.mode
               }
-<<<<<<< HEAD
-              onHome={leaveGame}
-=======
               news={gameState.news}
->>>>>>> origin/develop
+              onHome={leaveGame}
             />
           }
         />
