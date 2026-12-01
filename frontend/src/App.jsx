@@ -24,18 +24,28 @@ function AppContent() {
     gameState,
     createRoom,
     joinRoom,
+<<<<<<< HEAD
     placeOrder,
     leaveGame,
+=======
+    startRoom,
+>>>>>>> origin/develop
   } = useGame()
 
   const location = useLocation()
   const navigate = useNavigate()
 
-  useEffect(() => {
-    if (gameState.result) {
-      navigate('/result', { replace: true })
-    }
-  }, [gameState.result, navigate])
+useEffect(() => {
+  if (gameState.game && location.pathname === '/waiting') {
+    navigate('/game', { replace: true })
+  }
+}, [gameState.game, location.pathname, navigate])
+
+useEffect(() => {
+  if (gameState.result && location.pathname === '/game') {
+    navigate('/result', { replace: true })
+  }
+}, [gameState.result, location.pathname, navigate])
 
   // 게임이 시작되거나(대기실) 새로고침 뒤 다시 붙으면 게임 화면으로
   const hasGame = Boolean(gameState.game)
@@ -75,7 +85,13 @@ function AppContent() {
 
         <Route
           path="/waiting"
-          element={<WaitingRoom />}
+          element={
+            <WaitingRoom
+              room={gameState.room}
+              playerId={gameState.playerId}
+              startRoom={startRoom}
+            />
+          }
         />
 
         <Route
@@ -101,7 +117,11 @@ function AppContent() {
                 gameState.game?.mode ||
                 gameState.room?.mode
               }
+<<<<<<< HEAD
               onHome={leaveGame}
+=======
+              news={gameState.news}
+>>>>>>> origin/develop
             />
           }
         />

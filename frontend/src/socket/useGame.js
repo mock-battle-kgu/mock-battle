@@ -363,6 +363,7 @@ export const useGame = () => {
     return response
   }
 
+<<<<<<< HEAD
   // 주문: 체결되면 내 체결 내역에 남긴다 (응답의 price는 평균 체결가)
   const placeOrder = async ({ stock, side, qty }) => {
     const response = await emitWithAck('order:place', {
@@ -392,13 +393,24 @@ export const useGame = () => {
     setGameState((prev) => ({ ...prev, ...resetGameData, room: null, playerId: null }))
   }
 
+=======
+  const startRoom = ({ roomId }) =>
+    emitWithAck('room:start', {
+      roomId,
+    })
+
+>>>>>>> origin/develop
   return {
     connectionStatus,
     rejoinStatus,
     gameState,
     createRoom,
     joinRoom,
+<<<<<<< HEAD
     placeOrder,
     leaveGame,
+=======
+    startRoom,
+>>>>>>> origin/develop
   }
 }
