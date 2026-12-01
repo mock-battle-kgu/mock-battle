@@ -1,0 +1,67 @@
+name: API Server Tests
+
+on:
+  pull_request:
+    paths:
+      - 'api-server/**'
+      - 'db/**'
+      - '.github/workflows/api-test.yml'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test
+          MYSQL_DATABASE: mockbattle
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -ptest"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_USER: root
+      DB_PASSWORD: test
+      DB_NAME: mockbattle
+      RUN_DB_INTEGRATION: '1'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api-server/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: api-server
+
+      - name: Ensure MySQL client is available
+        run: |
+          if ! command -v mysql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y default-mysql-client
+          fi
+
+      - name: Initialize database
+        run: mysql -h 127.0.0.1 -uroot -ptest mockbattle < db/init.sql
+
+      - name: Run ESLint
+        run: npm run lint
+        working-directory: api-server
+
+      - name: Run unit and MySQL integration tests
+        run: npm test
+        working-directory: api-server
