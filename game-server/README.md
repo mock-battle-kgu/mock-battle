@@ -35,6 +35,9 @@ npm test
 npm run lint
 ```
 
+- `npm test`: 단위 테스트 (`tests/unit`)
+- `npm run test:integration`: 통합 테스트 (`tests/integration`). 봇 2명이 실제 소켓으로 접속해 대결 한 판(주문·루머·뉴스·재접속·결과 저장)을, 봇 1명이 연습 한 판을 끝까지 플레이합니다. RabbitMQ 대신 가짜 시세 엔진(`FakeMarket`)을 같은 프로세스에 넣어 30초 게임이 약 1.5초에 끝납니다.
+
 ## 환경 변수
 | 이름 | 기본값 | 설명 |
 |---|---|---|
