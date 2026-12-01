@@ -166,3 +166,30 @@ market-fundamentals, API-stocks and game-orderbook PRs are merged.
 The F-stage Compose workflow separately checks game completion and MySQL
 result persistence.
 
+## 발표용 외부 접속 (Cloudflare Tunnel)
+
+Cloudflare Quick Tunnel을 사용하여 외부 네트워크에서도 모의투자 게임에 접속할 수 있습니다.
+
+### 실행 방법
+
+1. `.env` 설정 후 `docker compose up -d --build`로 서비스를 실행합니다.
+2. 로컬 Nginx가 8087번 포트에서 실행 중이라면 다음 명령어로 터널을 실행합니다.
+
+```powershell
+docker run --rm --name mockbattle-tunnel `
+  --add-host=host.docker.internal:host-gateway `
+  cloudflare/cloudflared:latest `
+  tunnel --no-autoupdate --url http://host.docker.internal:8087
+```
+
+3. 실행 로그에 표시되는 `https://xxxxx.trycloudflare.com` 주소를 확인합니다.
+4. 휴대폰의 와이파이를 끄고 모바일 데이터로 접속합니다.
+5. PC에서 생성한 방에 입장하여 게임 진행과 종료 결과를 확인합니다.
+
+### 주의 사항
+
+- 8087은 로컬 테스트에 사용한 포트입니다. 실제 Nginx 포트에 맞게 변경해야 합니다.
+- Quick Tunnel 주소는 임시 주소이며 가용성이 보장되지 않습니다.
+- 터널을 종료하면 외부 접속도 중단됩니다.
+- 공개 주소에서 실제 개인정보나 민감한 데이터를 사용하지 마세요.
+
