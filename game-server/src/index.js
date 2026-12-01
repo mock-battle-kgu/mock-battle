@@ -10,6 +10,7 @@ const { OrderBook } = require('./game/OrderBook');
 const { registerRoomHandlers, broadcastRoom } = require('./socket/roomHandlers');
 const { registerGameHandlers } = require('./socket/gameHandlers');
 const { registerRejoinHandlers } = require('./socket/rejoinHandlers');
+const { loadRumorTemplates } = require('./game/rumorTemplates');
 
 async function main() {
   const { server, io } = createApp({ logger });
@@ -41,6 +42,8 @@ async function main() {
     createOrderBook: () => new OrderBook(config.orderBook),
     broadcastRoom: (room) => broadcastRoom(io, room),
     results,
+    rumorTemplates: loadRumorTemplates(config.rumorTemplatesPath, logger),
+    rumorCooldownSec: config.rumorCooldownSec,
   });
   market.onTick((tick) => games.handleVolumes(tick)); // 거래량을 먼저 넣고 아래 handleTick에서 캔들로 묶는다
 
@@ -48,6 +51,7 @@ async function main() {
     games.handleTick(tick);
     if (tick.fundamentals) games.handleStockInfo(tick); // t=0에만 옴
   });
+  market.onNews((news) => games.handleNews(news)); // 진짜 뉴스 → news:push
   registerRoomHandlers({ io, rooms, logger, onGameStart: (room) => games.startGame(room) });
   registerGameHandlers({ io, games, logger });
   registerRejoinHandlers({ io, rooms, games, logger });
