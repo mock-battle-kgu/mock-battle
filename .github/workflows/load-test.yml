@@ -1,0 +1,50 @@
+﻿name: Load Test
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure environment
+        run: cp .env.example .env
+
+      - name: Start services
+        run: docker compose up -d --build
+
+      - name: Wait for API
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost/api/hall-of-fame > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose ps -a
+          exit 1
+
+      - name: Run k6 load test
+        run: |
+          docker run --rm --network host \
+            -e BASE_URL=http://localhost \
+            -v "${{ github.workspace }}/load-test:/scripts:ro" \
+            grafana/k6 run /scripts/api.js
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --tail=100
+
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v
