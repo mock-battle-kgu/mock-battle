@@ -25,12 +25,13 @@ function validateStart(msg) {
 
 class RoomManager {
   /**
-   * @param {object} options tickMs, logger, onTick(room)
+   * @param {object} options tickMs, logger, onTick(room), onNews(room, news)
    */
-  constructor({ tickMs, logger, onTick }) {
+  constructor({ tickMs, logger, onTick, onNews }) {
     this.tickMs = tickMs;
     this.logger = logger;
     this.onTick = onTick || (() => {});
+    this.onNews = onNews || (() => {});
     this.rooms = new Map();
   }
 
@@ -60,6 +61,7 @@ class RoomManager {
       room = new MarketRoom(msg, {
         tickMs: this.tickMs,
         onTick: (r) => this.onTick(r),
+        onNews: (r, news) => this.onNews(r, news),
         onEnd: (r) => {
           this.rooms.delete(r.roomId);
           this.logger.info({ roomId: r.roomId }, "시간 종료로 방 시장 종료");
@@ -76,6 +78,16 @@ class RoomManager {
       "방 시장 시작"
     );
     room.start();
+  }
+
+  // market.flow: { roomId, t, netQty } → 해당 방에 전달
+  handleFlow(msg) {
+    if (!msg || typeof msg !== "object") return;
+    const room = this.rooms.get(msg.roomId);
+    if (!room) return; // 끝난 방이나 없는 방의 flow는 조용히 무시
+    if (!room.addFlow(msg.t, msg.netQty)) {
+      this.logger.debug({ roomId: msg.roomId }, "flow 무시 (연습 모드이거나 형식 오류)");
+    }
   }
 
   stopRoom(roomId) {
