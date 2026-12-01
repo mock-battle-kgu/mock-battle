@@ -180,6 +180,7 @@ export const startMockServer = (emit, { mode = 'battle' } = {}) => {
   const lastRumorAt = {} // 같은 종목 10초 도배 방지 (v1.0)
 
   const request = (event, payload = {}) => {
+    if (event === 'room:leave') return { ok: true }
     if (event === 'rumor:use') {
       if (!isBattle) return { ok: false, code: 'GAME_NOT_PLAYING', message: 'battle only' }
       if (rumorCardsLeft <= 0) return { ok: false, code: 'NO_RUMOR_CARD', message: 'no rumor card' }

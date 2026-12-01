@@ -87,10 +87,12 @@ class RoomManager {
     return room;
   }
 
-  // 소켓 연결이 끊겼을 때
+  // 소켓 연결이 끊겼거나(explicit: false) 참가자가 직접 나갔을 때(explicit: true, room:leave)
   // 대기 중: 목록에서 빼고, 방장이면 다음 사람에게 넘기고, 아무도 없으면 방 삭제
-  // 게임 중: 목록에 남겨 두고(보유 주식 유지) 연결 끊김만 표시
-  leave(socketId) {
+  // 게임 중: 목록에 남겨 두고(보유 주식·순위 유지) 연결 끊김만 표시
+  //   - 연결 끊김: token을 남겨 room:rejoin으로 돌아올 수 있음
+  //   - 직접 나감: token을 지워 다시 들어올 수 없음 (left: true)
+  leave(socketId, { explicit = false } = {}) {
     const room = this.findBySocket(socketId);
     if (!room) return null;
 
@@ -108,6 +110,10 @@ class RoomManager {
 
     const player = room.players.find((p) => p.socketId === socketId);
     player.connected = false;
+    if (explicit) {
+      player.left = true;
+      player.token = null;
+    }
     return { room, deleted: false };
   }
 

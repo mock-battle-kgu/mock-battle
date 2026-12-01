@@ -414,7 +414,12 @@ export const useGame = () => {
   }
 
   // 시작 화면으로 돌아갈 때: 재접속 정보를 지운다
+  // 직접 나가기: 서버에 room:leave를 보내 참가자 정리 (대기 중이면 목록에서 빠지고 방장 이전,
+  // 게임 중이면 다시 들어올 수 없게 됨). 네트워크 끊김은 이 함수를 거치지 않으므로 재접속이 그대로 동작한다.
+  // 응답은 기다리지 않는다 (연결이 끊겨 있어도 화면은 바로 나가고, 저장한 재접속 정보도 지운다)
   const leaveGame = () => {
+    const roomId = gameState.room?.roomId
+    if (roomId) emitWithAck('room:leave', { roomId })
     clearSession()
     setRejoinStatus('idle')
     setGameState((prev) => ({ ...prev, ...resetGameData, room: null, playerId: null }))

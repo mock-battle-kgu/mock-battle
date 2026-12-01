@@ -65,6 +65,23 @@ function registerRoomHandlers({ io, rooms, logger, onGameStart = () => {} }) {
       });
     });
 
+    // 직접 나가기 (v0.3): 화면의 나가기·홈으로 버튼
+    // 네트워크 끊김(disconnect)과 달리 게임 중이어도 재접속할 수 없게 정리한다
+    socket.on('room:leave', (_payload, ack) => {
+      respond(ack, () => {
+        const { playerId } = socket.data;
+        delete socket.data.roomId;
+        delete socket.data.playerId;
+        const result = rooms.leave(socket.id, { explicit: true });
+        if (result) {
+          socket.leave(result.room.roomId);
+          if (!result.deleted) broadcast(result.room);
+          logger?.info({ roomId: result.room.roomId, playerId, status: result.room.status }, 'player left');
+        }
+        return {}; // 이미 방에 없어도 성공 (여러 번 눌러도 안전)
+      });
+    });
+
     socket.on('disconnect', () => {
       const result = rooms.leave(socket.id);
       if (result && !result.deleted) broadcast(result.room);
