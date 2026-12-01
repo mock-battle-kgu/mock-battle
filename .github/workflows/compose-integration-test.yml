@@ -55,6 +55,20 @@ jobs:
           echo "Frontend unavailable"
           exit 1
 
+      - name: Wait for game server
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 2 \
+              "http://localhost/socket.io/?EIO=4&transport=polling" \
+              | grep -q '^0{'; then
+              echo "Game server is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Game server readiness timed out"
+          exit 1
+
       - name: Run two-player integration test
         id: game
         working-directory: game-server
