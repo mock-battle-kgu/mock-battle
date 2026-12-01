@@ -1,25 +1,66 @@
-* {
-  box-sizing: border-box;
-}
-
+/* 공통 테마: 게임 화면(어두운 증권 앱 스타일)과 같은 색을 모든 화면에서 쓴다
+   상승 빨강 · 하락 파랑 (한국 증권 앱 기준) */
 :root {
-  font-family: Arial, sans-serif;
-  color: #222;
-  background: #f5f6fa;
+  --bg: #0f1724;            /* 페이지 배경 */
+  --surface: #1a2233;       /* 카드 */
+  --surface-2: #141c2b;     /* 카드 안 칸, 입력창 */
+  --surface-3: #222c40;     /* 보조 버튼, 눌림 */
+  --border: #263247;
+  --border-strong: #34425c;
+  --text: #f2f4f8;
+  --text-2: #c9d1dc;
+  --muted: #9aa4b2;
+  --faint: #6b7688;
+  --primary: #ffb800;       /* 주요 버튼 (게임 화면 강조색) */
+  --primary-hover: #ffc933;
+  --on-primary: #1a1300;
+  --info: #7fb2ff;
+  --info-bg: rgba(90, 160, 255, 0.12);
+  --info-border: rgba(90, 160, 255, 0.35);
+  --warn-bg: rgba(255, 184, 0, 0.12);
+  --accent-border: rgba(255, 184, 0, 0.45);
+  --danger: #ff6b76;
+  --danger-bg: rgba(255, 107, 118, 0.12);
+  --danger-border: rgba(255, 107, 118, 0.35);
+  --success: #34d399;
+  --up: #ff6b76;
+  --down: #5aa0ff;
+  --shadow: rgba(0, 0, 0, 0.35);
+
+  color-scheme: dark;
+  font-family: 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background: var(--bg);
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
+}
+
+input,
+select {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+input::placeholder {
+  color: var(--faint);
 }
 
 #root {

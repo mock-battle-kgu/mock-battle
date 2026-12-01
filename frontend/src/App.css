@@ -30,19 +30,19 @@ h1 {
 }
 
 .connection-status.connected {
-  color: #1d4ed8;
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  color: var(--info);
+  background: var(--info-bg);
+  border-color: var(--info-border);
 }
 
 .connection-status.disconnected {
-  color: #dc2626;
-  background: #fef2f2;
-  border-color: #fecaca;
+  color: var(--up);
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
 }
 
 .connection-status.mock {
-  color: #475569;
-  background: #f8fafc;
-  border-color: #e2e8f0;
+  color: var(--text-2);
+  background: var(--surface-2);
+  border-color: var(--border);
 }
