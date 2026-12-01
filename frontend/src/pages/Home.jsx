@@ -150,6 +150,14 @@ function Home({ createRoom, joinRoom }) {
             >
               혼자 연습하기
             </button>
+
+            <button
+              type="button"
+              className="hall-of-fame-button"
+              onClick={() => navigate('/hall-of-fame')}
+            >
+              🏆 명예의 전당
+            </button>
           </div>
 
           {errorMessage && (
