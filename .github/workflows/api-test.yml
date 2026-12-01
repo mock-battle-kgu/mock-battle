@@ -5,6 +5,7 @@ on:
     paths:
       - 'api-server/**'
       - 'db/**'
+      - '.github/workflows/api-test.yml'
 
 jobs:
   test:
