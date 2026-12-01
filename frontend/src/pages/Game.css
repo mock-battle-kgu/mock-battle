@@ -907,16 +907,68 @@
   cursor: pointer;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 768px) {
   .gm-page {
     padding: 12px;
   }
 
+  .gm-grid {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .gm-main,
   .gm-col {
+    display: contents;
+  }
+
+  /* 모바일 표시 순서 */
+  .gm-chart-card {
+    order: 1;
+  }
+
+  .gm-panel[aria-label="주문"] {
+    order: 2;
+  }
+
+  .gm-book {
+    order: 3;
+  }
+
+  .gm-panel[aria-label="실시간 순위"] {
+    order: 4;
+  }
+
+  .gm-panel[aria-label="뉴스 피드"] {
+    order: 5;
+  }
+
+  .gm-two {
+    order: 6;
+    width: 100%;
+  }
+
+  /* 모바일 너비 확보 */
+  .gm-chart-card,
+  .gm-book,
+  .gm-panel,
+  .gm-two {
+    width: 100%;
     max-width: none;
+    min-width: 0;
   }
 
   .gm-header-right {
     align-items: flex-start;
   }
+
+  .gm-order-buttons button {
+    min-height: 48px;
+  }
+
+  .gm-ranks .name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 }
+

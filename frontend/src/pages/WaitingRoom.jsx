@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import './WaitingRoom.css'
 
@@ -32,8 +33,33 @@ function WaitingRoom({ room, playerId, startRoom }) {
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(room.roomId)
+      try {
+        await navigator.clipboard.writeText(room.roomId)
+      } catch {
+        const textarea = document.createElement('textarea')
+        textarea.value = room.roomId
+        textarea.style.position = 'fixed'
+        textarea.style.opacity = '0'
+
+        document.body.appendChild(textarea)
+
+        try {
+          textarea.focus()
+          textarea.select()
+          textarea.setSelectionRange(0, textarea.value.length)
+
+          const success = document.execCommand('copy')
+
+          if (!success) {
+            throw new Error('PIN copy failed')
+          }
+        } finally {
+          document.body.removeChild(textarea)
+        }
+      }
+
       setCopied(true)
+      setErrorMessage('')
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
       setErrorMessage('PIN 복사에 실패했습니다. 숫자를 직접 입력해 주세요.')
