@@ -108,7 +108,7 @@ describe("MarketRoom", () => {
     expect(news.every((n) => typeof n.headline === "string")).toBe(true);
   });
 
-  test("대결 모드: 큰 호재 뉴스 뒤 5틱 동안 해당 종목이 뉴스 없을 때보다 오름", () => {
+  test("대결 모드: 큰 호재 뉴스 뒤 반영 기간 동안 해당 종목이 뉴스 없을 때보다 오름", () => {
     // 같은 시드로 뉴스 없는 가격 흐름과 비교
     const PriceModel = require("../src/model/PriceModel");
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
@@ -122,7 +122,7 @@ describe("MarketRoom", () => {
       const baseHistory = [base.snapshot()];
       for (let t = 1; t <= 600; t++) baseHistory.push(base.step());
 
-      // 뉴스 이전 효과까지 포함되어 있으므로 "뉴스 5틱 동안의 상승폭"을 비교
+      // 뉴스 이전 효과까지 포함되어 있으므로 "뉴스 반영 기간 동안의 상승폭"을 비교
       const t0 = good.t;
       const withNews = prices[t0 + 5].SAAH / prices[t0].SAAH;
       const without = baseHistory[t0 + 5].SAAH / baseHistory[t0].SAAH;
