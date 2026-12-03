@@ -1,4 +1,5 @@
 const NewsEngine = require("../src/model/NewsEngine");
+const config = require("../src/config");
 const NEWS = require("../src/data/news.json");
 
 const ALL = Object.keys(NEWS);
@@ -63,18 +64,19 @@ describe("NewsEngine", () => {
     expect(emitted.every((n) => n.stock === "GANA" || n.stock === "DARA")).toBe(true);
   });
 
-  test("효과는 발행한 다음 틱부터 5틱 동안, 합이 effectPct와 같음", () => {
+  test("효과는 발행한 다음 틱부터 spreadTicks 동안, 합이 effectPct와 같음", () => {
+    const N = config.news.spreadTicks;
     const engine = new NewsEngine({ codes: ["SAAH"], seed: 11 });
     const { emitted, effects } = play(engine);
     const first = emitted[0];
-    const window = effects.filter((e) => e.t >= first.t && e.t <= first.t + 6);
+    const window = effects.filter((e) => e.t >= first.t && e.t <= first.t + N + 1);
 
     // 발행한 틱에는 아직 효과 없음
     expect(window[0].extra.SAAH).toBe(undefined);
-    // 다음 5틱 동안 효과, 그다음 틱에는 없음
-    const applied = window.slice(1, 6).map((e) => e.extra.SAAH);
+    // 다음 N틱 동안 효과, 그다음 틱에는 없음
+    const applied = window.slice(1, N + 1).map((e) => e.extra.SAAH);
     expect(applied.every((v) => typeof v === "number")).toBe(true);
-    expect(window[6].extra.SAAH).toBe(undefined);
+    expect(window[N + 1].extra.SAAH).toBe(undefined);
 
     const sum = applied.reduce((s, v) => s + v, 0);
     expect(Math.abs(sum * 100 - first.effectPct) < 1e-9).toBe(true);

@@ -22,18 +22,26 @@ services:
       GAME_DURATION_SEC: 600
       LOG_DIR: /app/logs
       SCENARIO_DIR: /app/scenarios
+      RUMOR_TEMPLATES: /app/data/rumor-templates.json
     networks:
       - frontend
       - backend
     volumes:
       - game-logs:/app/logs
       - ./scenarios:/app/scenarios:ro
+      - ./game-server/data:/app/data:ro   # 루머 문장: 고쳐도 이미지 다시 빌드 불필요
     depends_on:
       rabbitmq:
         condition: service_healthy
       api-server:
         condition: service_started
     restart: unless-stopped
+    healthcheck:   # /health가 {"status":"ok"}를 돌려주면 정상
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4000/health | grep -q ok"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
 
   api-server:
     build: ./api-server

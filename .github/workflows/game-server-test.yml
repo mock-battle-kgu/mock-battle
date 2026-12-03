@@ -29,3 +29,6 @@ jobs:
 
       - name: 테스트
         run: npm test
+
+      - name: 통합 테스트 (봇 2명이 한 판 완주)
+        run: npm run test:integration

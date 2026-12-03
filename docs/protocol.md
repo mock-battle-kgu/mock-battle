@@ -1,4 +1,4 @@
-# 통신 메시지 규약 (v0.3)
+# 통신 메시지 규약 (v1.0)
 
 모든 컨테이너가 주고받는 메시지의 이름과 형식을 정의합니다.
 이 문서를 바꿀 때는 반드시 PR로 수정하고, 영향을 받는 담당자가 리뷰합니다.
@@ -82,6 +82,18 @@
 - 대기 중에 끊긴 참가자는 목록에서 빠지므로 `room:join`으로 다시 입장해야 합니다.
 - 실패하면 화면은 저장한 값을 지우고 시작 화면으로 갑니다.
 
+#### `room:leave` 방 나가기 — v0.3
+```json
+// 요청
+{ "roomId": "482913" }
+// 응답
+{ "ok": true }
+```
+- 참가자가 **직접** 나갈 때(게임 화면의 나가기, 결과 화면의 홈으로) 보냅니다. 이미 방에 없어도 `ok: true`입니다.
+- 대기 중: 목록에서 빠지고, 방장이면 다음 사람에게 방장이 넘어갑니다. 아무도 없으면 방이 지워집니다. (연결 끊김과 같음)
+- 게임 중·종료 후: 목록에는 `connected: false`로 남고(보유 주식·순위 유지), 재접속 token이 지워져 `room:rejoin`이 `REJOIN_FAILED`가 됩니다.
+- 네트워크가 끊긴 경우(`room:leave` 없이 소켓 종료)는 지금처럼 token이 남아 `room:rejoin`으로 돌아올 수 있습니다.
+
 #### `room:start` 게임 시작 (방장만)
 ```json
 // 요청
@@ -112,7 +124,7 @@
 - 방과 참가자는 소켓 연결로 판단합니다. 요청의 `roomId`는 생략해도 되고, 다른 사람의 `playerId`를 넣어도 무시됩니다.
 - 응답의 `cash`는 체결 후 내 현금입니다. 보유 주식과 수익률은 `portfolio:update`로 받습니다.
 
-#### `rumor:use` 루머 카드 사용 (대결 모드만)
+#### `rumor:use` 루머 카드 사용 (대결 모드만) — v1.0
 ```json
 // 요청
 { "roomId": "482913", "stock": "GANA", "direction": "up" }
@@ -120,8 +132,12 @@
 { "ok": true, "rumorCardsLeft": 1 }
 ```
 - `direction`: `"up"` (호재 루머) / `"down"` (악재 루머)
-- 루머 문장은 서버가 미리 준비한 문장 중에서 골라 만듭니다. 참가자가 직접 문장을 쓰지 않습니다. (부적절한 글 방지)
-- 실패 코드: `NO_RUMOR_CARD`, `GAME_NOT_PLAYING`
+- 한 사람당 한 판에 `rumorCards`장(기본 2장). 성공하면 방 전체에 `news:push`가 갑니다 (보낸 사람 포함).
+- 루머 문장은 서버가 미리 준비한 문장(`game-server/data/rumor-templates.json`)에서 골라 종목 이름을 넣어 만듭니다. 참가자가 직접 문장을 쓰지 않습니다. (부적절한 글 방지)
+- **도배 방지**: 같은 방에서 같은 종목에 루머가 나간 뒤 10초 안에는 그 종목에 루머를 쓸 수 없습니다 (누가 썼든). 이때 카드는 줄지 않습니다.
+- 루머는 **가격을 직접 움직이지 않습니다.** 루머를 믿은 참가자들의 주문이 `market.flow`로 가격에 영향을 줍니다.
+- 실패 코드: `NO_RUMOR_CARD`, `RUMOR_COOLDOWN`, `INVALID_STOCK`, `INVALID_DIRECTION`, `GAME_NOT_PLAYING`
+  - 연습 모드에서 보내면 `GAME_NOT_PLAYING`
 
 ### 2-2. 알림 (게임 서버 → 화면)
 
@@ -171,12 +187,15 @@
   "candles": [ { "t": 5, "candles": { "GANA": { "o": 59800, "h": 60600, "l": 59700, "c": 60400, "v": 1830 } } } ],
   "portfolio": { "cash": 6980000, "holdings": { "GANA": { "qty": 50, "avgPrice": 60400 } }, "totalAsset": 10000000, "returnPct": 0.0 },
   "stockInfo": { "GANA": { "sector": "반도체", "eps": 4120, "bps": 30000, "sectorPer": 13 } },
-  "books": { "GANA": { "asks": [{ "price": 60500, "qty": 49 }], "bids": [{ "price": 60300, "qty": 49 }] } }
+  "books": { "GANA": { "asks": [{ "price": 60500, "qty": 49 }], "bids": [{ "price": 60300, "qty": 49 }] } },
+  "news": [ { "newsId": "n1", "t": 52, "stock": "GANA", "headline": "가나전자, 신규 생산 라인 조기 가동 결정" } ]
 }
 ```
 - 화면은 이 값으로 `game:start`·지금까지의 `candle:close`·`portfolio:update`·`stock:info`·`orderbook:update`를 한 번에 받은 것처럼 상태를 다시 만듭니다.
 - `candles`: 지금까지 닫힌 캔들 전부 (`candle:close`와 같은 형식의 배열)
 - `stockInfo`: `stock:info`의 `stocks`와 같은 값 (없으면 `null`), `books`: `orderbook:update`의 `books`와 같은 값
+- `rumorCards` (v1.0): 이 참가자의 **남은** 루머 카드 장 수 (연습 모드 0)
+- `news` (v1.0): 지금까지 나온 `news:push` 전부 (오래된 것부터, 같은 형식). 진짜 뉴스와 루머가 섞여 있고 구분 값은 없습니다.
 - 순위·현재가는 다음 1초 알림(`rank:update`, `price:tick`)으로 이어서 받습니다.
 
 #### `price:tick` 현재가 (방 전체, 1초마다)
@@ -226,6 +245,9 @@
 { "newsId": "n17", "t": 210, "stock": "GANA", "headline": "가나전자, 차세대 칩 대형 수주 임박" }
 ```
 **진짜 뉴스와 루머를 같은 형식으로 보냅니다.** 루머인지 알려주는 값은 게임이 끝날 때까지 절대 넣지 않습니다.
+- v1.0: `newsId`는 게임 서버가 한 판 안에서 `n1`, `n2`, … 순서로 붙입니다. 진짜 뉴스와 루머가 **같은 번호 순서**를 씁니다 (번호로 구분할 수 없게).
+- 진짜 뉴스: 시세 엔진의 `market.news`를 받아 `effectPct`는 빼고 보냅니다. 루머: `rumor:use`가 성공하면 보냅니다.
+- `t`: 뉴스가 나온 시점 (루머는 사용한 시점의 게임 시각)
 
 #### `market:flow` 플레이어 시장 영향 (방 전체, 1초마다)
 ```json
@@ -270,13 +292,14 @@
     { "rank": 1, "playerId": "p3", "nickname": "단타의신", "returnPct": 31.8, "totalAsset": 13180000 }
   ],
   "rumors": [
-    { "newsId": "n17", "playerId": "p3", "nickname": "단타의신" }
+    { "newsId": "n17", "playerId": "p3", "nickname": "단타의신", "stock": "GANA", "direction": "up", "t": 210, "headline": "가나전자, 해외 대기업 인수설 제기" }
   ],
   "reveal": null
 }
 ```
 - `ranks`: 마지막 시세 기준 최종 순위 (`totalAsset` 포함)
-- `rumors`: 어떤 뉴스가 루머였고 누가 퍼뜨렸는지 공개
+- `rumors`: 어떤 뉴스가 루머였고 누가 퍼뜨렸는지 공개 (사용한 순서대로, 없으면 `[]`, 연습 모드는 항상 `[]`)
+  - v1.0: `stock`·`direction`·`t`·`headline`을 함께 보내 화면이 뉴스 기록 없이도 보여 줄 수 있습니다. 나간 참가자의 루머도 남습니다.
 - `reveal`: 연습 모드에서만 사용, 대결 모드는 `null`
   → `{ "scenarioId": "covid-2020", "name": "삼성전자", "code": "005930", "period": "2020-01 ~ 2020-06", "fundamentals": { "sector": "반도체", "eps": 0, "bps": 0, "sectorPer": 0 } }` (scenarios/index.json 기준)
   → v0.3: `fundamentals`에 업종과 **줄이기 전 실제 EPS·BPS**를 넣어 공개합니다 (0 자리는 index.json의 실제 값).
@@ -327,6 +350,7 @@ exchange 이름: `market` (topic 타입, **durable: true**). 게임 서버와 �
 { "roomId": "482913", "t": 210, "stock": "DARA", "headline": "다라항공, 유가 급등에 실적 경고", "effectPct": -4.0 }
 ```
 `effectPct`(뉴스가 가격에 주는 영향)는 시세 엔진 내부용입니다. 게임 서버는 화면에 `headline`만 전달합니다.
+- v1.0: 게임 서버가 `newsId`를 붙여 `news:push`로 보냅니다 (2-2 `news:push`). 끝난 방이나 없는 방의 뉴스는 버립니다.
 
 ## 4. 게임 서버 → API 서버 (REST)
 
@@ -353,6 +377,7 @@ exchange 이름: `market` (topic 타입, **durable: true**). 게임 서버와 �
 - `gameKey`: 게임 한 판의 고유 ID(UUID). 게임 서버가 게임 시작 때 만들고, 재시도할 때도 같은 값을 보냅니다.
 - `roomId`는 진행 중인 방끼리만 겹치지 않는 6자리 PIN이라 재사용됩니다. 그래서 중복 판단은 `roomId`가 아니라 `gameKey`로 합니다 (`games.game_key` UNIQUE).
 - 저장은 됐는데 응답이 끊겨 게임 서버가 다시 보내도 결과는 한 번만 저장됩니다.
+- `rumorsUsed` (v1.0): 그 참가자가 이번 판에 쓴 루머 카드 수 (연습 모드 0)
 
 #### `GET /api/hall-of-fame?limit=10` 명예의 전당
 ```json
@@ -394,6 +419,8 @@ Docker 헬스체크와 GitHub Actions 통합 테스트에서 사용합니다.
 | `NO_LIQUIDITY` | 호가 잔량이 없음 (1초 뒤 다시 채워짐) |
 | `REJOIN_FAILED` | 재접속 실패 (token이 틀림, 대기 중에 끊겨 목록에서 빠짐) |
 | `NO_RUMOR_CARD` | 루머 카드 소진 |
+| `RUMOR_COOLDOWN` | 같은 종목에 루머가 나간 지 10초가 안 됨 (v1.0) |
+| `INVALID_DIRECTION` | direction이 up·down이 아님 (v1.0) |
 | `INVALID_NICKNAME` | 닉네임이 비었거나 10자 초과 |
 | `INVALID_MODE` | mode가 battle·practice가 아님 |
 | `INTERNAL_ERROR` | 서버 내부 오류 |

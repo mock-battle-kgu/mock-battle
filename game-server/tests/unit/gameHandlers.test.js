@@ -82,3 +82,20 @@ test('다른 방 입장에 실패해 기존 방에서 나간 참가자는 주문
   const res = await request(host, 'order:place', { stock: 'GANA', side: 'buy', qty: 10 });
   expect(res).toMatchObject({ ok: false, code: 'GAME_NOT_PLAYING' });
 });
+
+test('rumor:use로 루머를 쓰면 다른 참가자에게 news:push가 온다', async () => {
+  const { host, guest } = await startedRoom();
+  const pushed = new Promise((resolve) => guest.once('news:push', resolve));
+  const res = await request(host, 'rumor:use', { stock: 'GANA', direction: 'up' });
+  expect(res).toEqual({ ok: true, rumorCardsLeft: 1 });
+  const news = await pushed;
+  expect(news).toMatchObject({ newsId: 'n1', stock: 'GANA' });
+  expect(news.headline).toContain('가나전자');
+});
+
+test('rumor:use 실패는 ok:false와 오류 코드', async () => {
+  const { host } = await startedRoom();
+  await request(host, 'rumor:use', { stock: 'GANA', direction: 'up' });
+  const res = await request(host, 'rumor:use', { stock: 'GANA', direction: 'down' });
+  expect(res).toMatchObject({ ok: false, code: 'RUMOR_COOLDOWN' });
+});

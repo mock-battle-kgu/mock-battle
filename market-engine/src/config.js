@@ -1,5 +1,5 @@
 // 환경 변수와 상수를 한곳에 모아둡니다.
-// 수치는 초안이며 H단계(튜닝)에서 조정합니다.
+// 수치는 H단계(튜닝)에서 scripts/simulate-balance.js 2,000판 결과로 조정했습니다.
 const path = require("path");
 
 module.exports = {
@@ -22,14 +22,16 @@ module.exports = {
     maxTickChange: 0.05, // 한 틱에 ±5% 넘게 움직이지 않음
     minPrice: 1000, // 최저 1,000원
     unit: 10, // 10원 단위
-    meanReversion: 0.005, // 적정가 회귀 세기 κ (격차가 1초에 0.5%씩 줄어듦, 가이드 4-5)
+    meanReversion: 0.0015, // 적정가 회귀 세기 κ (격차가 1초에 0.15%씩 줄어듦, 가이드 4-5)
+    // H단계: 0.005 → 0.0015 (PER 전략이 거의 무조건 이기던 것을 완화)
   },
 
   // 대결 모드 뉴스 (가이드 4-2)
   news: {
     minGapSec: 40, // 뉴스 간격 최소
     maxGapSec: 90, // 뉴스 간격 최대
-    spreadTicks: 5, // 효과를 5틱에 나눠 반영
+    spreadTicks: 3, // 효과를 3틱에 나눠 반영
+    // H단계: 5 → 3 (늦게 보고 따라 사도 이득이던 것을 완화, 빨리 반응해야 유리)
     quietEndSec: 15, // 끝나기 15초 전부터는 새 뉴스 없음
   },
 

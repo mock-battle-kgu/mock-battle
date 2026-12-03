@@ -8,6 +8,7 @@ const { GameError } = require('./errors');
 const { visibleStockInfo } = require('./stockInfo');
 const { rankPlayers } = require('./Ranking');
 const { FlowTracker } = require('./FlowTracker');
+const { RumorDeck } = require('./RumorDeck');
 
 class GameService {
   constructor({
@@ -28,11 +29,13 @@ class GameService {
     random = Math.random,
     results = null, // ResultClient: 게임 결과 저장 (없으면 저장하지 않음)
     now = () => new Date(),
+    rumorTemplates = null, // 루머 문장 (data/rumor-templates.json, 없으면 RumorDeck의 예비 문장)
+    rumorCooldownSec = 10,
   }) {
     Object.assign(this, {
       io, market, rooms, logger, durationSec, startCash, rumorCards,
       scenarioIds, backupGraceSec, endedRoomTtlMs, broadcastRoom, candleTicks, revealScenario, random,
-      results, now,
+      results, now, rumorTemplates, rumorCooldownSec,
     });
     this.games = new Map(); // roomId → 진행 중인 게임
     this.createOrderBook = createOrderBook;
@@ -55,7 +58,7 @@ class GameService {
       mode: game.mode,
       durationSec: this.durationSec,
       startCash: this.startCash,
-      rumorCards: isBattle ? this.rumorCards : 0, // 남은 장 수는 루머 카드(K단계)에서 채운다
+      rumorCards: game.rumorDeck ? game.rumorDeck.left(playerId) : 0, // 이 참가자의 남은 장 수
       stocks: stocks.map(({ code, name }) => ({ code, name })),
       t: game.t,
       prices: game.prices,
@@ -63,6 +66,7 @@ class GameService {
       portfolio: portfolio ? portfolio.snapshot(game.prices) : null,
       stockInfo: visibleStockInfo(game.mode, game.fundamentals), // stock:info와 같은 필터 (연습 모드는 업종 제외)
       books: Object.fromEntries(Object.entries(game.books ?? {}).map(([code, book]) => [code, book.snapshot()])),
+      news: game.news, // 지금까지 나온 news:push 전부 (진짜 뉴스·루머 구분 없음)
     });
     return true;
   }
@@ -88,6 +92,17 @@ class GameService {
       portfolios: new Map(room.players.map((p) => [p.playerId, new Portfolio(this.startCash)])),
       orders: [], // 체결 기록 (플레이어 시장 영향·결과 분석용)
       flow: isBattle ? new FlowTracker() : null, // 플레이어 시장 영향 (대결 모드만)
+      news: [], // 방에 나간 news:push 기록 (재접속 때 다시 보냄)
+      newsSeq: 0, // newsId 번호 (진짜 뉴스와 루머가 같은 순서를 씀)
+      rumors: [], // 루머 기록: 게임이 끝날 때만 공개
+      rumorDeck: isBattle
+        ? new RumorDeck({
+          cardsPerPlayer: this.rumorCards,
+          cooldownSec: this.rumorCooldownSec,
+          templates: this.rumorTemplates,
+          random: this.random,
+        })
+        : null, // 루머 카드 (대결 모드만)
       backupTimer: null,
     };
     this.games.set(room.roomId, game);
@@ -206,6 +221,38 @@ class GameService {
     this.io.to(game.roomId).emit('orderbook:update', { t: game.t, books });
   }
 
+  // 방 전체에 뉴스 한 건 (진짜 뉴스·루머 같은 형식, 루머 여부는 넣지 않음)
+  pushNews(game, { t, stock, headline }) {
+    game.newsSeq += 1;
+    const news = { newsId: `n${game.newsSeq}`, t, stock, headline };
+    game.news.push(news);
+    this.io.to(game.roomId).emit('news:push', news);
+    return news;
+  }
+
+  // 시세 엔진의 market.news 처리: effectPct는 빼고 화면에 전달 (protocol.md market.news)
+  handleNews({ roomId, t, stock, headline }) {
+    const game = this.games.get(roomId);
+    if (!game || game.ended || !game.stockCodes.includes(stock) || typeof headline !== 'string') return;
+    this.pushNews(game, { t: t ?? game.t, stock, headline });
+  }
+
+  // rumor:use 처리 (protocol.md rumor:use, 대결 모드만)
+  useRumor({ roomId, playerId, stock, direction }) {
+    const game = this.games.get(roomId);
+    if (!game || game.ended || !game.rumorDeck) throw new GameError('GAME_NOT_PLAYING', 'rumor cards are battle only');
+    const player = this.players(game).find((p) => p.playerId === playerId);
+    if (!player || !game.portfolios.has(playerId)) throw new GameError('GAME_NOT_PLAYING', 'player is not in this game');
+    const info = BATTLE_STOCKS.find((s) => s.code === stock);
+    if (!info || !game.stockCodes.includes(stock)) throw new GameError('INVALID_STOCK', 'unknown stock');
+
+    const { headline, left } = game.rumorDeck.use({ playerId, stock, stockName: info.name, direction, t: game.t });
+    const news = this.pushNews(game, { t: game.t, stock, headline });
+    game.rumors.push({ newsId: news.newsId, playerId, nickname: player.nickname, stock, direction, t: game.t, headline });
+    this.logger?.info({ roomId, playerId, stock, direction, newsId: news.newsId }, 'rumor used');
+    return { rumorCardsLeft: left };
+  }
+
   // market.tick t=0의 종목 지표를 화면에 전달 (protocol.md stock:info)
   handleStockInfo({ roomId, fundamentals }) {
     const game = this.games.get(roomId);
@@ -257,9 +304,9 @@ class GameService {
     const room = this.rooms.endRoom(roomId);
     if (room) this.broadcastRoom(room);
 
-    // 연습 모드는 끝나면 실제 종목·기간 공개. 루머 공개는 K단계에서 채운다
+    // 연습 모드는 끝나면 실제 종목·기간 공개, 대결 모드는 어떤 뉴스가 누구의 루머였는지 공개
     const reveal = game.mode === 'practice' ? this.revealScenario(game.scenarioId) : null;
-    game.endPayload = { ranks: game.finalRanks, rumors: [], reveal }; // 재접속하면 다시 보냄
+    game.endPayload = { ranks: game.finalRanks, rumors: game.rumors, reveal }; // 재접속하면 다시 보냄
     this.io.to(roomId).emit('game:end', game.endPayload);
     this.market.publishControl({ type: 'stop', roomId });
     this.logger?.info({ roomId, reason, t: game.t }, 'game ended');
@@ -286,7 +333,7 @@ class GameService {
           rank,
           returnPct,
           totalAsset,
-          rumorsUsed: game.rumorsUsed?.get(playerId) ?? 0, // 루머 카드는 K단계에서 채운다
+          rumorsUsed: game.rumorDeck?.used(playerId) ?? 0,
         })),
       })
       .catch(() => {}); // save는 오류를 던지지 않지만 혹시 몰라 막아 둔다

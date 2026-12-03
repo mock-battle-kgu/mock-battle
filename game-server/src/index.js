@@ -1,23 +1,15 @@
 const config = require('./config');
 const logger = require('./logger');
-const { createApp } = require('./app');
 const { MarketClient } = require('./mq/marketClient');
 const { ResultClient } = require('./api/resultClient');
-const { RoomManager } = require('./game/RoomManager');
-const { GameService } = require('./game/GameService');
 const { ScenarioCatalog } = require('./game/ScenarioCatalog');
-const { OrderBook } = require('./game/OrderBook');
-const { registerRoomHandlers, broadcastRoom } = require('./socket/roomHandlers');
-const { registerGameHandlers } = require('./socket/gameHandlers');
-const { registerRejoinHandlers } = require('./socket/rejoinHandlers');
+const { loadRumorTemplates } = require('./game/rumorTemplates');
+const { createGameServer } = require('./server');
 
 async function main() {
-  const { server, io } = createApp({ logger });
-
   const market = new MarketClient({ url: config.rabbitmqUrl, logger });
   await market.connect();
 
-  const rooms = new RoomManager();
   const results = new ResultClient({
     apiUrl: config.apiUrl,
     logger,
@@ -25,32 +17,24 @@ async function main() {
     retryDelayMs: config.resultRetryDelayMs,
   });
   const scenarios = ScenarioCatalog.load(config.scenarioDir, logger);
-  const games = new GameService({
-    io,
+  const { server, io } = createGameServer({
     market,
-    rooms,
     logger,
-    durationSec: config.gameDurationSec,
-    startCash: config.startCash,
-    rumorCards: config.rumorCards,
-    candleTicks: config.candleTicks,
-    scenarioIds: scenarios.ids().length > 0 ? scenarios.ids() : config.scenarioIds,
-    revealScenario: (id) => scenarios.reveal(id),
-    backupGraceSec: config.backupGraceSec,
-    endedRoomTtlMs: config.endedRoomTtlMs,
-    createOrderBook: () => new OrderBook(config.orderBook),
-    broadcastRoom: (room) => broadcastRoom(io, room),
     results,
+    orderBook: config.orderBook,
+    game: {
+      durationSec: config.gameDurationSec,
+      startCash: config.startCash,
+      rumorCards: config.rumorCards,
+      candleTicks: config.candleTicks,
+      scenarioIds: scenarios.ids().length > 0 ? scenarios.ids() : config.scenarioIds,
+      revealScenario: (id) => scenarios.reveal(id),
+      backupGraceSec: config.backupGraceSec,
+      endedRoomTtlMs: config.endedRoomTtlMs,
+      rumorTemplates: loadRumorTemplates(config.rumorTemplatesPath, logger),
+      rumorCooldownSec: config.rumorCooldownSec,
+    },
   });
-  market.onTick((tick) => games.handleVolumes(tick)); // 거래량을 먼저 넣고 아래 handleTick에서 캔들로 묶는다
-
-  market.onTick((tick) => {
-    games.handleTick(tick);
-    if (tick.fundamentals) games.handleStockInfo(tick); // t=0에만 옴
-  });
-  registerRoomHandlers({ io, rooms, logger, onGameStart: (room) => games.startGame(room) });
-  registerGameHandlers({ io, games, logger });
-  registerRejoinHandlers({ io, rooms, games, logger });
 
   server.listen(config.port, () => {
     logger.info({ port: config.port, gameDurationSec: config.gameDurationSec }, 'game-server started');

@@ -5,15 +5,15 @@
   justify-content: center;
   min-height: 100vh;
   padding: 24px;
-  background: #f5f6fa;
+  background: var(--bg);
 }
 
 .home-container {
   width: 100%;
   max-width: 480px;
   padding: 40px;
-  background: #fff;
-  border: 1px solid #e5e7eb;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
 }
 
@@ -24,7 +24,7 @@
 
 .home-label {
   margin-bottom: 12px;
-  color: #64748b;
+  color: var(--muted);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 1.5px;
@@ -36,7 +36,7 @@
 }
 
 .home-description {
-  color: #64748b;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -52,13 +52,13 @@
   width: 100%;
   height: 46px;
   padding: 0 14px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   outline: none;
 }
 
 .home-form input:focus {
-  border-color: #2563eb;
+  border-color: var(--primary);
 }
 
 .home-actions {
@@ -82,13 +82,13 @@
 }
 
 .primary-button {
-  color: #fff;
-  background: #2563eb;
+  color: var(--on-primary);
+  background: var(--primary);
 }
 
 .join-section {
   padding-top: 20px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--border);
 }
 
 .join-input {
@@ -103,13 +103,18 @@
 
 .join-input button {
   width: 76px;
-  color: #fff;
-  background: #334155;
+  color: var(--text);
+  background: var(--surface-3);
 }
 
 .practice-button {
-  color: #334155;
-  background: #e9edf5;
+  color: var(--text-2);
+  background: var(--surface-3);
+}
+
+.hall-of-fame-button {
+  color: var(--primary);
+  background: var(--warn-bg);
 }
 
 @media (max-width: 480px) {
@@ -123,8 +128,8 @@
   margin: 0;
   padding: 10px 12px;
   border-radius: 8px;
-  color: #475569;
-  background: #f1f5f9;
+  color: var(--text-2);
+  background: var(--surface-2);
   font-size: 13px;
   word-break: keep-all;
 }
