@@ -23,5 +23,11 @@ export default function () {
     '명예의 전당 API 200': (res) => res.status === 200,
   });
 
+  // v1.0 종목 조회 API 부하 테스트
+  const stocks = http.get(`${BASE_URL}/api/stocks`);
+  check(stocks, {
+    '종목 조회 API 200': (res) => res.status === 200,
+  });
+
   sleep(1);
 }
