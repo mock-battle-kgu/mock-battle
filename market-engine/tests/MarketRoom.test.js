@@ -1,5 +1,6 @@
 const MarketRoom = require("../src/MarketRoom");
 const { Replay } = require("../src/model/Replay");
+const config = require("../src/config");
 
 function createRoom(overrides = {}) {
   const ticks = [];
@@ -123,9 +124,11 @@ describe("MarketRoom", () => {
       for (let t = 1; t <= 600; t++) baseHistory.push(base.step());
 
       // 뉴스 이전 효과까지 포함되어 있으므로 "뉴스 반영 기간 동안의 상승폭"을 비교
+      // 반영 기간(spreadTicks)이 끝나는 틱까지의 상승폭을 비교
       const t0 = good.t;
-      const withNews = prices[t0 + 5].SAAH / prices[t0].SAAH;
-      const without = baseHistory[t0 + 5].SAAH / baseHistory[t0].SAAH;
+      const t1 = t0 + config.news.spreadTicks;
+      const withNews = prices[t1].SAAH / prices[t0].SAAH;
+      const without = baseHistory[t1].SAAH / baseHistory[t0].SAAH;
       expect(withNews > without).toBe(true);
       return;
     }
